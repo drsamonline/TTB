@@ -1,5 +1,11 @@
 # TTB — Tiny Toolbox
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="TTB — TinyToolBox — 568 tiny utilities across 18 categories in one lightweight, offline-first browser extension for Chrome, Edge, Firefox and Safari." width="100%">
+</p>
+<!-- visual:end -->
+
 [![Validate](https://github.com/drsamonline/TTB/actions/workflows/validate.yml/badge.svg)](https://github.com/drsamonline/TTB/actions/workflows/validate.yml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.13.0-blue.svg)](CHANGELOG.md)
