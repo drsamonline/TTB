@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.17.0 — Gratuity
+
+One new tool in Finance (20 → 21). Gratuity is a share of the salary you last drew,
+and the Act's own rounding is half the answer, so the tool states the rule it applied
+instead of assuming it.
+
+### Added
+- **Gratuity** (Finance, 569 tools). Last drawn salary — Basic + DA, not gross — and
+  a length of service; the answer is the statutory amount. `₹30,000 × 10 years` is
+  `₹1,73,076.92` at the Act's 15/26 of a month's salary per year.
+- **The rounding runs before the five-year test**, because it changes eligibility as
+  well as the amount: `9 years 7 months` pays as ten years, `9 years 6 months` pays as
+  nine (exactly six months is not *more than* six), and `4 years 7 months` is payable
+  where `4 years 6 months` is not. Each case is a test, because a naive
+  `Math.round(years)` gets all three wrong.
+- **The covered and uncovered rules are separate answers, not a guess.** Covered by
+  the Payment of Gratuity Act → 15/26 per year; not covered → 15/30, which is 15.4%
+  less, and the output says which one it used and what to ask HR if the answer is
+  unsure.
+- **₹20,00,000 is reported as the s.10(10) exemption, not a ceiling on the payout** —
+  an employer may pay more, and the part above it is taxable, so the tool prints the
+  taxable portion (`₹3,07,692.31` on a ₹23,07,692.31 gratuity) rather than clamping
+  the number.
+- Refusals name the field: an empty salary or service length, a non-number, a salary
+  of zero (*gratuity is a share of a salary that has to exist*), and negative years.
+  A lakh-grouped salary (`1,20,000`) is read, not refused.
+
+### Changed
+- **`test.mjs` now asserts the Finance row and heading**, the way it already did for
+  Calculators & Converters: a category that gains a tool publishes the same number in
+  two places, and either one drifting now fails the suite. `twoPlus` moved 106 → 107
+  on its own, which is the assertion doing its job.
+- `568` → `569` in `README.md`, `BROWSER_SUPPORT.md`, `docs/index.html`,
+  `manifest.json` and `PROJECT_METADATA.json` from one release.
+- Six mutations — no rounding, `>=` six months, 15/25 for 15/26, the cap ignored, a
+  zero salary allowed, and the uncovered rule using 15/26 — each turn the suite red.
+
+### Not claimed
+- The Act's death-or-disablement exception (payable before five years), and the
+  240-day rule for a "year" of continuous service in a seasonal establishment. The
+  tool says the exception exists rather than computing it.
+
 ## 0.16.0 — Unit price comparison, and counts that are asserted
 
 One new tool in Calculators & Converters (69 → 70), and the doc numbers are now

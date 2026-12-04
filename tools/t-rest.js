@@ -64,6 +64,60 @@ export const TTB_EXTRA_MISC = {
   'budget planner': { name: 'Budget planner', cat: 'finance', inputs: [{ key: 'income', label: 'Monthly income', type: 'number' }, { key: 'split', label: 'Needs/Savings/Wants %', type: 'text', value: '50/20/30' }], run: (t, c) => { const inc = num(c.income), [n, s, w] = String(c.split || '50/20/30').split('/').map(Number); return JSON.stringify({ income: inc, needs: fmt(inc * n / 100), savings: fmt(inc * s / 100), wants: fmt(inc * w / 100), note: `${t} budget` }, null, 2); } },
   'debt payoff (snowball/avalanche)': { name: 'Debt payoff (snowball/avalanche)', cat: 'finance', inputs: [{ key: 'debts', label: 'Debts (name=balance,rate per line)', type: 'textarea', placeholder: 'Card=50000,24\nLoan=200000,12' }, { key: 'extra', label: 'Extra payment / month', type: 'number', value: '5000' }, { key: 'method', label: 'Method', type: 'select', options: ['avalanche', 'snowball'], value: 'avalanche' }], run: (t, c) => { const budget = num(t); const debts = String(c.debts || '').split(/\r?\n/).map((l) => l.split('=')).filter((p) => p.length === 2).map(([name, rest]) => { const [bal, rate] = rest.split(',').map(Number); return { name: name.trim(), bal, rate: rate / 100 / 12 }; }); if (!debts.length) throw Error('Enter debts as name=balance,annualRate'); const extra = num(c.extra, 0); const order = c.method === 'snowball' ? [...debts].sort((a, b) => a.bal - b.bal) : [...debts].sort((a, b) => b.rate - a.rate); let month = 0, log = []; const work = order.map((d) => ({ ...d })); while (work.some((d) => d.bal > 0) && month < 600) { month++; let pool = budget + extra; for (const d of work) if (d.bal > 0) { const interest = d.bal * d.rate; d.bal += interest; } for (const d of work) { if (d.bal <= 0 || pool <= 0) continue; const pay = Math.min(d.bal, pool); d.bal -= pay; pool -= pay; } } log = work.map((d) => `${d.name}: paid off`); return `Method: ${c.method}\nDebts cleared in ${month} months.\n${log.join('\n')}`; } },
   'meeting cost': { name: 'Meeting cost', cat: 'finance', inputs: [{ key: 'people', label: 'People', type: 'number', value: '5' }, { key: 'minutes', label: 'Minutes', type: 'number', value: '60' }, { key: 'rate', label: 'Hourly rate', type: 'number', value: '30' }], run: (t, c) => { const p = num(c.people, 5), m = num(c.minutes, 60), r = num(c.rate, 30); const cost = p * m / 60 * r; return JSON.stringify({ people: p, minutes: m, hourlyRate: r, cost: fmt(cost), perYearIfDaily: fmt(cost * 250) }, null, 2); } },
+  // Gratuity: a share of the salary you last drew, and the Act's own rounding is
+  // half the answer — more than six months in the final year counts as a full year,
+  // exactly six does not. 15/26 when the Act covers the employer, 15/30 when it does
+  // not, so the rule applied is stated rather than assumed.
+  'gratuity': { name: 'Gratuity', cat: 'finance',
+    // The salary is the tool's main text box (`a`), which the UI always renders; only
+    // the extra fields are declared here, so there is one salary field and not two.
+    inputs: [
+      { key: 'b', label: 'Years of service (9.6 = 9 years 7 months)', type: 'number', placeholder: '9.6' },
+      { key: 'covered', label: 'Covered by the Gratuity Act?', type: 'select', options: ['Yes (10+ employees)', 'No / not sure'], value: 'Yes (10+ employees)' },
+    ],
+    run: (t, c) => {
+      const field = (v, label) => {
+        const s2 = String(v ?? '').trim();
+        if (!s2) throw Error(`${label} is empty — gratuity needs both a salary and a length of service.`);
+        const x = Number(s2.replace(/[,\s_\u20b9]/g, ''));
+        if (!Number.isFinite(x)) throw Error(`${label} (\u201c${s2}\u201d) is not a number.`);
+        return x;
+      };
+      const salary = field(c.a ?? t, 'Monthly salary');
+      if (salary <= 0) throw Error(`Monthly salary must be more than zero (${salary}) — gratuity is a share of the salary you last drew.`);
+      const raw = field(c.b, 'Years of service');
+      if (raw < 0) throw Error(`Years of service cannot be negative (${raw}).`);
+      const covered = !/^no/i.test(String(c.covered ?? 'Yes'));
+      const whole = Math.floor(raw);
+      const months = Math.round((raw - whole) * 12);
+      // "in excess of six months" rounds up; exactly six months does not.
+      const years = months > 6 ? whole + 1 : whole;
+      const inr = (x) => `\u20b9${Number(x).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const unit = (n) => `${n} ${n === 1 ? 'year' : 'years'}`;
+      const lines = [
+        months
+          ? `Service: ${whole} years ${months} months \u2192 ${unit(years)} counted (${months > 6 ? 'more than six months rounds up' : 'six months or less does not round up'})`
+          : `Service: ${unit(whole)} \u2192 ${unit(years)} counted (no part-year to round)`,
+        `Salary: ${inr(salary)} per month \u2014 Basic + DA, not gross`,
+      ];
+      if (years < 5) {
+        lines.push('Not payable: the Act pays gratuity only after five years of continuous service.');
+        lines.push('The exception is death or disablement, which this tool does not cover.');
+        return lines.join('\n');
+      }
+      const amount = (covered ? 15 / 26 : 15 / 30) * salary * years;
+      lines.push(covered
+        ? 'Rule: 15/26 of the last drawn salary for each year \u2014 covered by the Payment of Gratuity Act'
+        : 'Rule: 15/30 of the last drawn salary for each year \u2014 not covered by the Act (half a month, not 15/26)');
+      lines.push(`Gratuity: ${inr(amount)}`);
+      const CAP = 2000000;
+      lines.push(amount > CAP
+        ? `Tax: \u20b920,00,000 is exempt under s.10(10); ${inr(amount - CAP)} of this is taxable. The cap is on the exemption, not on what an employer may pay.`
+        : 'Tax: within the \u20b920,00,000 exemption under s.10(10).');
+      if (!covered) lines.push('If the employer does have 10 or more employees, the Act applies and 15/26 pays 15.4% more \u2014 ask HR which rule they use.');
+      return lines.join('\n');
+    } },
+
   'project cost': { name: 'Project cost', cat: 'finance', inputs: [{ key: 'hours', label: 'Hours', type: 'number', value: '40' }, { key: 'rate', label: 'Rate / hour', type: 'number', value: '1500' }, { key: 'buffer', label: 'Buffer %', type: 'number', value: '15' }], run: (t, c) => { const h = num(c.hours, 40), r = num(c.rate, 1500), b = num(c.buffer, 15); const base = h * r; return JSON.stringify({ project: t, base: fmt(base), buffer: fmt(base * b / 100), total: fmt(base * (1 + b / 100)) }, null, 2); } },
   'invoice number gen': { name: 'Invoice number gen', cat: 'finance', inputs: [{ key: 'prefix', label: 'Prefix', type: 'text', value: 'INV' }, { key: 'count', label: 'How many', type: 'number', value: '5' }], run: (t, c) => { const prefix = c.prefix || t || 'INV'; const start = Date.now() % 1000; return Array.from({ length: Math.min(50, num(c.count, 5)) }, (_, i) => `${prefix}-${new Date().getFullYear()}-${String(start + i).padStart(4, '0')}`).join('\n'); } },
   // ---------- Education ----------
