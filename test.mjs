@@ -156,8 +156,13 @@ assert.equal(published(/^\*\*With dedicated inputs:\*\* (\d+)/m, 'an input count
 assert.equal(allTools.match(/^\*\*Version:\*\* (\S+)/m)?.[1], JSON.parse(fs.readFileSync(new URL('./manifest.json', import.meta.url), 'utf8')).version, 'ALL_TOOLS.md version');
 assert.equal(published(/\| 2 \| Calculators & Converters \| (\d+) \|/, 'a category count'), catalog.filter((t) => t.category === 'Calculators & Converters').length, 'Calculators & Converters row');
 assert.equal(published(/^### Calculators & Converters \((\d+)\)/m, 'a category heading'), catalog.filter((t) => t.category === 'Calculators & Converters').length, 'Calculators & Converters heading');
+// Finance is asserted for the same reason as Calculators & Converters: the row and
+// the heading are two places one number is published, and a category that gains a
+// tool has to move in both.
+assert.equal(published(/\| 8 \| Finance \| (\d+) \|/, 'the Finance row'), catalog.filter((t) => t.category === 'Finance').length, 'Finance row');
+assert.equal(published(/^### Finance \((\d+)\)/m, 'the Finance heading'), catalog.filter((t) => t.category === 'Finance').length, 'Finance heading');
 const twoPlus = tools.filter((t) => Array.isArray(t.inputs) && t.inputs.length >= 2);
-assert.equal(twoPlus.length, 106, `expected 106 tools with two or more fields, got ${twoPlus.length}`);
+assert.equal(twoPlus.length, 107, `expected 107 tools with two or more fields, got ${twoPlus.length}`);
 
 
 // Semver — the spec's own precedence list (semver.org §11) is the known answer,
@@ -289,3 +294,41 @@ await assert.rejects(() => p4('192.168.1.10/24/8'), /Enter an address/);
 // The catalog entry is real: the tool is registered, not merely listed.
 assert.ok(getImplementation('Reverse DNS (PTR) name'), 'the PTR tool must have a handler');
 assert.equal(globalThis.TTB_CATALOG.filter((t) => t.category === 'Network').length, 9);
+
+// Gratuity — the statutory rounding is half the answer, so each case is one where a
+// naive implementation (round the years, or skip the rounding) gives a different
+// number. 15/26 is the Act's rate, 15/30 the uncovered one; the two are 15.4% apart.
+const gr = (salary, years, covered) => runTool('Gratuity', { text: String(salary), b: String(years), ...(covered ? { covered } : {}) });
+assert.match(await gr(30000, 10), /Gratuity: ₹1,73,076\.92/, '15/26 × 30,000 × 10 years');
+assert.match(await gr(30000, 10), /15\/26/);
+assert.match(await gr(30000, 10), /within the ₹20,00,000 exemption/);
+// More than six months in the final year is a full year: 9y7m pays the same as 10y.
+const amount = (out) => (out.match(/Gratuity: (₹[\d,.]+)/) || [])[1];
+assert.equal(amount(await gr(30000, 9.6)), amount(await gr(30000, 10)), '9 years 7 months must pay as 10');
+assert.match(await gr(30000, 9.6), /more than six months rounds up/);
+// Exactly six months does not round up — 9y6m is 9 years, and that is 10% less.
+assert.match(await gr(30000, 9.5), /Service: 9 years 6 months → 9 years counted \(six months or less does not round up\)/);
+assert.match(await gr(30000, 9.5), /Gratuity: ₹1,55,769\.23/);
+// The rounding runs BEFORE the five-year test, so 4y7m is payable and 4y6m is not.
+assert.match(await gr(30000, 4.6), /Gratuity: ₹86,538\.46/, '4 years 7 months counts as 5 and is payable');
+assert.match(await gr(30000, 4.5), /Not payable: the Act pays gratuity only after five years/);
+assert.doesNotMatch(await gr(30000, 4.5), /Gratuity: ₹/, 'an ineligible case must not print an amount');
+// Uncovered employers pay half a month per year, and the tool says which rule it used.
+assert.match(await gr(30000, 10, 'No / not sure'), /Gratuity: ₹1,50,000\.00/);
+assert.match(await gr(30000, 10, 'No / not sure'), /15\/30/);
+assert.match(await gr(30000, 10, 'No / not sure'), /15\.4% more/);
+assert.match(await gr(30000, 10, 'Yes (10+ employees)'), /15\/26/, 'the default is the covered rule');
+// The ₹20 lakh figure is the s.10(10) exemption, not a ceiling on the payout.
+assert.match(await gr(200000, 20), /Gratuity: ₹23,07,692\.31/);
+assert.match(await gr(200000, 20), /₹3,07,692\.31 of this is taxable/);
+// Every refusal names the field it is about, and a salary of zero is refused
+// because gratuity is a share of a salary that has to exist.
+await assert.rejects(() => gr('', 10), /Monthly salary is empty/);
+await assert.rejects(() => gr('12a', 10), /Monthly salary \(“12a”\) is not a number/);
+await assert.rejects(() => gr(0, 10), /Monthly salary must be more than zero/);
+await assert.rejects(() => gr(30000, ''), /Years of service is empty/);
+await assert.rejects(() => gr(30000, -1), /Years of service cannot be negative/);
+// A lakh-grouped salary is read, not refused — people paste "1,20,000".
+assert.match(await gr('1,20,000', 10), /Gratuity: ₹6,92,307\.69/);
+assert.ok(getImplementation('Gratuity'), 'the Gratuity tool must have a handler');
+assert.equal(globalThis.TTB_CATALOG.filter((t) => t.category === 'Finance').length, 21);

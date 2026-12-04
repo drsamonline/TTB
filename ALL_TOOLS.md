@@ -1,10 +1,10 @@
 # TTB — Tiny Toolbox — Complete Tool List
 
-**Version:** 0.16.0  
+**Version:** 0.17.0  
 **Author:** Dr. Sohil Momin  
-**Tools:** 568  
+**Tools:** 569  
 **Categories:** 18  
-**With dedicated inputs:** 227  
+**With dedicated inputs:** 228  
 **Destructive (gated):** 5
 
 Every entry below resolves to a handler and was executed in the functional audit (see `TOOL_AUDIT.md`). Tools that could not work were removed rather than listed as placeholders.
@@ -20,7 +20,7 @@ Every entry below resolves to a handler and was executed in the functional audit
 | 5 | Design & Color | 27 |
 | 6 | Developer | 90 |
 | 7 | Education | 15 |
-| 8 | Finance | 20 |
+| 8 | Finance | 21 |
 | 9 | Fun & Misc | 29 |
 | 10 | Media & Files | 36 |
 | 11 | Network | 9 |
@@ -309,7 +309,7 @@ Every entry below resolves to a handler and was executed in the functional audit
 - Quiz maker
 - Study timer
 
-### Finance (20)
+### Finance (21)
 
 - Loan
 - EMI
@@ -331,6 +331,7 @@ Every entry below resolves to a handler and was executed in the functional audit
 - Meeting cost
 - Project cost
 - Invoice number gen
+- Gratuity
 
 ### Fun & Misc (29)
 
