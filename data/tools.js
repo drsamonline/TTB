@@ -424,6 +424,7 @@ globalThis.TTB_CATALOG = [
   {"id":"finance-project-cost","name":"Project cost","category":"Finance"},
   {"id":"finance-invoice-number-gen","name":"Invoice number gen","category":"Finance"},
   {"id":"finance-gratuity","name":"Gratuity","category":"Finance"},
+  {"id":"finance-house-rent-allowance-hra","name":"House rent allowance (HRA)","category":"Finance"},
   {"id":"education-periodic-table","name":"Periodic table","category":"Education"},
   {"id":"education-unit-circle","name":"Unit circle","category":"Education"},
   {"id":"education-multiplication-table","name":"Multiplication table","category":"Education"},

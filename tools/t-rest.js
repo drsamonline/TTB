@@ -118,6 +118,72 @@ export const TTB_EXTRA_MISC = {
       return lines.join('\n');
     } },
 
+  // House rent allowance: s.10(13A) exempts the LEAST of three amounts, and two of
+  // the three are commonly misremembered — the 10% is of salary (Basic + DA), not of
+  // the rent or of the HRA, and 50% is of salary in four cities only (Delhi, Mumbai,
+  // Kolkata, Chennai); everywhere else, Bengaluru and Pune included, it is 40%.
+  'house rent allowance (hra)': { name: 'House rent allowance (HRA)', cat: 'finance',
+    // The salary is the tool's main text box (`a`), so there is one salary field.
+    inputs: [
+      { key: 'b', label: 'HRA received per month', type: 'number', placeholder: '20000' },
+      { key: 'c', label: 'Rent paid per month', type: 'number', placeholder: '25000' },
+      { key: 'd', label: 'Where you live', type: 'select', options: ['Delhi / Mumbai / Kolkata / Chennai (50%)', 'Anywhere else (40%)'], value: 'Delhi / Mumbai / Kolkata / Chennai (50%)' },
+      { key: 'e', label: 'Months in the year', type: 'number', value: '12' },
+    ],
+    run: (t, c) => {
+      const field = (v, label) => {
+        const s2 = String(v ?? '').trim();
+        if (!s2) throw Error(`${label} is empty — HRA exemption needs a salary, an HRA and a rent.`);
+        const x = Number(s2.replace(/[,\s_\u20b9]/g, ''));
+        if (!Number.isFinite(x)) throw Error(`${label} (\u201c${s2}\u201d) is not a number.`);
+        return x;
+      };
+      const salary = field(c.a ?? t, 'Monthly salary (Basic + DA)');
+      if (salary <= 0) throw Error(`Monthly salary must be more than zero (${salary}) — the 10% limb is a share of it.`);
+      const hra = field(c.b, 'HRA received per month');
+      if (hra < 0) throw Error(`HRA received cannot be negative (${hra}).`);
+      const rent = field(c.c, 'Rent paid per month');
+      if (rent < 0) throw Error(`Rent paid cannot be negative (${rent}).`);
+      const monthsRaw = field(c.e ?? 12, 'Months in the year');
+      if (!Number.isInteger(monthsRaw) || monthsRaw < 1 || monthsRaw > 12) throw Error(`Months in the year must be a whole number from 1 to 12 (${monthsRaw}).`);
+      const months = monthsRaw;
+      const metro = !/^anywhere/i.test(String(c.d ?? 'Delhi'));
+      const pct = metro ? 0.5 : 0.4;
+      const round2 = (x) => Math.round(x * 100) / 100;
+      const inr = (x) => `\u20b9${Number(x).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const salaryLimb = round2(0.1 * salary);
+      const rentLimb = round2(rent - salaryLimb);
+      const pctLimb = round2(pct * salary);
+      const lines = [
+        `Salary: ${inr(salary)} per month \u2014 Basic + DA only, not the gross`,
+        `HRA received: ${inr(hra)} per month`,
+        `Rent paid: ${inr(rent)} per month for ${months} ${months === 1 ? 'month' : 'months'}`,
+        `Limb 1 \u2014 HRA received: ${inr(hra)}`,
+        rentLimb < 0
+          ? `Limb 2 \u2014 rent minus 10% of salary (${inr(salaryLimb)}): \u20b90.00 \u2014 the rent is below 10% of salary, so this limb exempts nothing`
+          : `Limb 2 \u2014 rent minus 10% of salary (${inr(salaryLimb)}): ${inr(rentLimb)}`,
+        `Limb 3 \u2014 ${metro ? '50%' : '40%'} of salary (${metro ? 'Delhi, Mumbai, Kolkata, Chennai' : 'anywhere outside those four cities'}): ${inr(pctLimb)}`,
+      ];
+      if (rent === 0) {
+        lines.push('No rent is paid, so nothing is exempt under s.10(13A) and the whole HRA is taxable.');
+        lines.push('A house you own, or rent paid to a relative you live with without an actual payment, does not qualify.');
+        return lines.join('\n');
+      }
+      const exempt = round2(Math.max(0, Math.min(hra, rentLimb, pctLimb)));
+      const binding = exempt === round2(hra) ? 'Limb 1, the HRA you received'
+        : (exempt === rentLimb ? 'Limb 2, rent minus 10% of salary' : `Limb 3, ${metro ? '50%' : '40%'} of salary`);
+      lines.push(exempt === 0
+        ? 'Exempt: \u20b90.00 \u2014 the least of the three limbs is zero, so the whole HRA is taxable.'
+        : `Exempt: ${inr(exempt)} per month \u2014 the least of the three, which is ${binding}.`);
+      lines.push(`Exempt for the year: ${inr(round2(exempt * months))} (${months} ${months === 1 ? 'month' : 'months'}; a month with a different salary or rent is its own calculation, so this is not an annual figure pro-rated).`);
+      const annualRent = round2(rent * months);
+      lines.push(annualRent > 100000
+        ? `Landlord PAN: rent of ${inr(annualRent)} for the year is above \u20b91,00,000, so the landlord's PAN is required and a declaration without it can be rejected.`
+        : `Landlord PAN: rent of ${inr(annualRent)} for the year is under \u20b91,00,000, so no PAN is needed.`);
+      lines.push('The new regime under s.115BAC is the default and allows no HRA exemption \u2014 this figure is for the old regime only.');
+      return lines.join('\n');
+    } },
+
   'project cost': { name: 'Project cost', cat: 'finance', inputs: [{ key: 'hours', label: 'Hours', type: 'number', value: '40' }, { key: 'rate', label: 'Rate / hour', type: 'number', value: '1500' }, { key: 'buffer', label: 'Buffer %', type: 'number', value: '15' }], run: (t, c) => { const h = num(c.hours, 40), r = num(c.rate, 1500), b = num(c.buffer, 15); const base = h * r; return JSON.stringify({ project: t, base: fmt(base), buffer: fmt(base * b / 100), total: fmt(base * (1 + b / 100)) }, null, 2); } },
   'invoice number gen': { name: 'Invoice number gen', cat: 'finance', inputs: [{ key: 'prefix', label: 'Prefix', type: 'text', value: 'INV' }, { key: 'count', label: 'How many', type: 'number', value: '5' }], run: (t, c) => { const prefix = c.prefix || t || 'INV'; const start = Date.now() % 1000; return Array.from({ length: Math.min(50, num(c.count, 5)) }, (_, i) => `${prefix}-${new Date().getFullYear()}-${String(start + i).padStart(4, '0')}`).join('\n'); } },
   // ---------- Education ----------
