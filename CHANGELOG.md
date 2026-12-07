@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.18.0 — House rent allowance (HRA)
+
+One new tool in Finance (21 → 22). Section 10(13A) exempts the **least of three
+amounts**, and two of the three are the ones people get wrong, so the tool prints all
+three limbs and names the one that binds instead of only the answer.
+
+### Added
+- **House rent allowance (HRA)** (Finance, 570 tools). Monthly salary (Basic + DA),
+  HRA received, rent paid, the city and the months involved. `₹50,000` salary,
+  `₹25,000` HRA, `₹20,000` rent exempts `₹15,000` a month — limb 2, not limb 1.
+- **The 10% is taken off the salary, not the rent or the HRA.** Same rent and a bigger
+  salary exempts less: `₹30,000 − 10% of ₹50,000 = ₹25,000` becomes `₹22,000` at
+  `₹80,000`.
+- **50% applies in Delhi, Mumbai, Kolkata and Chennai only; everywhere else it is
+  40%** — Bengaluru and Pune included. `₹40,000` salary with `₹30,000` HRA and
+  `₹30,000` rent exempts `₹20,000` in a metro and `₹16,000` outside one.
+- **A rent below 10% of salary exempts nothing**, and says so: the second limb floors
+  at zero rather than going negative and quietly winning the `least of`.
+- **A part year is per-month × months**, not an annual figure pro-rated, and the
+  landlord-PAN threshold is computed from the rent actually paid over those months
+  (`₹9,000 × 9 = ₹81,000` needs no PAN; over twelve months it does).
+- No rent paid returns "nothing is exempt under s.10(13A)" rather than `₹0.00`, and
+  the old-regime-only caveat is printed because s.115BAC is the default regime.
+
+### Tests
+- 34 assertions on the tool, each one a case where a naive implementation differs,
+  and five mutations of the tool's own source are red: the metro percentage, the 10%
+  taken off the HRA instead of the salary, the missing zero floor, the annualisation
+  of the months, and the PAN threshold ignoring the months. Suite: 570/570 handlers
+  resolve.
+
 ## 0.17.0 — Gratuity
 
 One new tool in Finance (20 → 21). Gratuity is a share of the salary you last drew,

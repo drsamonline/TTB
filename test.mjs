@@ -162,7 +162,7 @@ assert.equal(published(/^### Calculators & Converters \((\d+)\)/m, 'a category h
 assert.equal(published(/\| 8 \| Finance \| (\d+) \|/, 'the Finance row'), catalog.filter((t) => t.category === 'Finance').length, 'Finance row');
 assert.equal(published(/^### Finance \((\d+)\)/m, 'the Finance heading'), catalog.filter((t) => t.category === 'Finance').length, 'Finance heading');
 const twoPlus = tools.filter((t) => Array.isArray(t.inputs) && t.inputs.length >= 2);
-assert.equal(twoPlus.length, 107, `expected 107 tools with two or more fields, got ${twoPlus.length}`);
+assert.equal(twoPlus.length, 108, `expected 108 tools with two or more fields, got ${twoPlus.length}`);
 
 
 // Semver — the spec's own precedence list (semver.org §11) is the known answer,
@@ -330,5 +330,61 @@ await assert.rejects(() => gr(30000, ''), /Years of service is empty/);
 await assert.rejects(() => gr(30000, -1), /Years of service cannot be negative/);
 // A lakh-grouped salary is read, not refused — people paste "1,20,000".
 assert.match(await gr('1,20,000', 10), /Gratuity: ₹6,92,307\.69/);
+// House rent allowance — s.10(13A) exempts the LEAST of three amounts, and each case
+// below is one a naive implementation gets wrong: the 10% taken off the rent is of
+// SALARY, the 50% applies in four cities only, and a rent below 10% of salary exempts
+// nothing rather than a negative.
+const hra = (salary, b, c, city, months) => runTool('House rent allowance (HRA)', {
+  text: String(salary), b: String(b), c: String(c),
+  ...(city ? { d: city } : {}), ...(months === undefined ? {} : { e: String(months) }),
+});
+const METRO = 'Delhi / Mumbai / Kolkata / Chennai (50%)';
+const ELSEWHERE = 'Anywhere else (40%)';
+// Limb 2 binds: 20,000 rent − 10% of 50,000 = 15,000, against 25,000 HRA and 25,000.
+assert.match(await hra(50000, 25000, 20000), /Exempt: ₹15,000\.00 per month — the least of the three, which is Limb 2, rent minus 10% of salary\./);
+assert.match(await hra(50000, 25000, 20000), /Exempt for the year: ₹1,80,000\.00 \(12 months/);
+// Limb 1 binds: the HRA received is the smallest of the three.
+assert.match(await hra(40000, 12000, 30000, ELSEWHERE), /Exempt: ₹12,000\.00 per month/);
+assert.match(await hra(40000, 12000, 30000, ELSEWHERE), /which is Limb 1, the HRA you received/);
+// Limb 3 binds, and the city is the difference: 50% of 40,000 is 20,000, 40% is 16,000.
+assert.match(await hra(40000, 30000, 30000, METRO), /Exempt: ₹20,000\.00 per month/);
+assert.match(await hra(40000, 30000, 30000, ELSEWHERE), /Exempt: ₹16,000\.00 per month/);
+assert.match(await hra(40000, 30000, 30000, ELSEWHERE), /which is Limb 3, 40% of salary/);
+assert.match(await hra(40000, 30000, 30000), /Limb 3 — 50% of salary \(Delhi, Mumbai, Kolkata, Chennai\): ₹20,000\.00/, 'the four metros are the default and are named');
+// The 10% is of salary, not of rent and not of HRA: same rent, a bigger salary, a
+// smaller exemption — 30,000 − 5,000 = 25,000 becomes 30,000 − 8,000 = 22,000.
+assert.match(await hra(50000, 30000, 30000, ELSEWHERE), /rent minus 10% of salary \(₹5,000\.00\): ₹25,000\.00/);
+assert.match(await hra(80000, 30000, 30000, ELSEWHERE), /rent minus 10% of salary \(₹8,000\.00\): ₹22,000\.00/);
+// A rent below 10% of salary exempts nothing — it must not go negative and then be
+// reported as if it were the least of the three.
+const low = await hra(50000, 20000, 3000);
+assert.match(low, /rent minus 10% of salary \(₹5,000\.00\): ₹0\.00 — the rent is below 10% of salary, so this limb exempts nothing/);
+assert.match(low, /Exempt: ₹0\.00 — the least of the three limbs is zero/);
+// Part of a year is per-month × months, not an annual figure pro-rated.
+assert.match(await hra(40000, 12000, 30000, ELSEWHERE, 7), /Exempt for the year: ₹84,000\.00 \(7 months/);
+assert.match(await hra(40000, 12000, 30000, ELSEWHERE, 1), /Exempt for the year: ₹12,000\.00 \(1 month;/);
+// No rent paid: nothing is exempt, and the tool says so rather than printing ₹0 quietly.
+assert.match(await hra(50000, 20000, 0), /No rent is paid, so nothing is exempt under s\.10\(13A\)/);
+assert.doesNotMatch(await hra(50000, 20000, 0), /Exempt for the year/);
+// The landlord's PAN threshold is computed from the rent and the months, not assumed.
+assert.match(await hra(40000, 12000, 12000, ELSEWHERE), /above ₹1,00,000, so the landlord's PAN is required/);
+assert.match(await hra(40000, 12000, 8000, ELSEWHERE), /under ₹1,00,000, so no PAN is needed/);
+// ...and it is the rent actually paid for the months given, not the monthly rent
+// times twelve: ₹9,000 a month is ₹1,08,000 over a year and ₹81,000 over nine months.
+assert.match(await hra(40000, 12000, 9000, ELSEWHERE), /above ₹1,00,000, so the landlord's PAN is required/);
+assert.match(await hra(40000, 12000, 9000, ELSEWHERE, 9), /under ₹1,00,000, so no PAN is needed/);
+assert.match(await hra(50000, 20000, 25000), /s\.115BAC is the default and allows no HRA exemption/);
+// Refusals name the field, and a lakh-grouped salary is read rather than refused.
+await assert.rejects(() => hra('', 20000, 25000), /Monthly salary \(Basic \+ DA\) is empty/);
+await assert.rejects(() => hra('12a', 20000, 25000), /Monthly salary \(Basic \+ DA\) \(“12a”\) is not a number/);
+await assert.rejects(() => hra(0, 20000, 25000), /Monthly salary must be more than zero/);
+await assert.rejects(() => hra(50000, '', 25000), /HRA received per month is empty/);
+await assert.rejects(() => hra(50000, -1, 25000), /HRA received cannot be negative/);
+await assert.rejects(() => hra(50000, 20000, ''), /Rent paid per month is empty/);
+await assert.rejects(() => hra(50000, 20000, -5), /Rent paid cannot be negative/);
+await assert.rejects(() => hra(50000, 20000, 25000, METRO, 13), /Months in the year must be a whole number from 1 to 12/);
+await assert.rejects(() => hra(50000, 20000, 25000, METRO, 2.5), /Months in the year must be a whole number from 1 to 12/);
+assert.match(await hra('1,20,000', 20000, 25000), /Salary: ₹1,20,000\.00 per month/);
+assert.ok(getImplementation('House rent allowance (HRA)'), 'the HRA tool must have a handler');
 assert.ok(getImplementation('Gratuity'), 'the Gratuity tool must have a handler');
-assert.equal(globalThis.TTB_CATALOG.filter((t) => t.category === 'Finance').length, 21);
+assert.equal(globalThis.TTB_CATALOG.filter((t) => t.category === 'Finance').length, 22);
