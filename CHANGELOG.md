@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.19.0 — Advance tax
+
+One new tool in Finance (22 → 23). The four instalments are **cumulative shares of the
+year** — 15% by 15 June, 45% by 15 September, 75% by 15 December, 100% by 15 March — so
+the four-equal-quarters answer is wrong, and the tool prints the schedule and what
+s.234C charges on the dates that were missed.
+
+### Added
+- **Advance tax** (Finance, 571 tools). The tax due for the year, the instalment type,
+  and what was actually paid by each of the four dates.
+- **The percentages are cumulative, not four quarters.** `₹1,00,000` paid in one go on
+  15 March still costs `₹4,050`: 1% × 3 months on the 15%, 45% and 75% shortfalls, and
+  1% × 1 month on the March one — where four equal quarters would have shown nothing.
+- **The proviso is 12% and 36%, and it does not reach December.** Paying 12% of the tax
+  by 15 June and 36% by 15 September spares those two dates even though the instalments
+  are 15% and 45%; December's 75% stands, so `₹74,999` paid by 15 December against a
+  `₹1,00,000` tax still attracts `₹0.03`. Both halves are tests.
+- **A presumptive assessee pays once, by 15 March** (s.44AD/44ADA) — the tool switches
+  the schedule to a single instalment and says the June, September and December dates
+  do not apply, instead of charging four shortfalls that were never due.
+- **Below `₹10,000` there is no advance tax at all** (s.208), and the tool says so rather
+  than printing four instalments of a liability that does not exist.
+- **The 90% test for s.234B is computed, not asserted**: the advance tax paid for the
+  year is shown as a share of the tax due, with the s.234B consequence stated when it is
+  under 90%.
+- **The figures paid are cumulative and are checked to be non-decreasing**, because a
+  later field smaller than an earlier one is a reading error, not a payment schedule.
+- Refusals name the field; a lakh-grouped figure (`1,00,000`) is read, not refused; the
+  output states what it does not do (Rule 119A's ₹100 rounding, the s.207(2) senior
+  citizen exemption, tax paid up to 31 March).
+
+### Changed
+- `570` → `571` in `README.md`, `BROWSER_SUPPORT.md`, `docs/index.html`,
+  `manifest.json` and `PROJECT_METADATA.json` from one release; `ALL_TOOLS.md` moves its
+  tool count, its "with dedicated inputs" count and the Finance row and heading.
+
+### Tests
+- 33 assertions on the tool, each one a case where the naive answer differs: the
+  cumulative percentages, the 12%/36% provisos, December having no proviso, the
+  presumptive single instalment, the `₹10,000` threshold, the s.234B share, and every
+  refusal. Suite: 571/571 handlers resolve.
+
 ## 0.18.0 — House rent allowance (HRA)
 
 One new tool in Finance (21 → 22). Section 10(13A) exempts the **least of three

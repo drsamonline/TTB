@@ -184,6 +184,86 @@ export const TTB_EXTRA_MISC = {
       return lines.join('\n');
     } },
 
+  // Advance tax: the four instalments are CUMULATIVE shares (15% / 45% / 75% / 100%),
+  // not four equal quarters, and s.234C charges 1% a month for three months on a June,
+  // September or December shortfall and 1% for one month on the March one. The proviso
+  // spares June at 12% and September at 36% — it does not reach December, whose 75%
+  // stands. A s.44AD/44ADA assessee pays once, by 15 March, and only that date carries
+  // interest.
+  'advance tax': { name: 'Advance tax', cat: 'finance',
+    // The tax due for the year is the tool's main text box (`a`), so there is one
+    // figure for it; the four fields are the amounts already paid, cumulatively.
+    inputs: [
+      { key: 'b', label: 'Instalments', type: 'select', options: ['Regular — four instalments', 'Presumptive s.44AD/44ADA — one, by 15 March'], value: 'Regular — four instalments' },
+      { key: 'c', label: 'Advance tax paid by 15 June', type: 'number', value: '0' },
+      { key: 'd', label: 'Advance tax paid by 15 September (total so far)', type: 'number', value: '0' },
+      { key: 'e', label: 'Advance tax paid by 15 December (total so far)', type: 'number', value: '0' },
+      { key: 'f', label: 'Advance tax paid by 15 March (total so far)', type: 'number', value: '0' },
+    ],
+    run: (t, c) => {
+      const field = (v, label) => {
+        const s2 = String(v ?? '').trim();
+        if (!s2) throw Error(`${label} is empty — the schedule needs a figure, and 0 is a figure.`);
+        const x = Number(s2.replace(/[,\s_\u20b9]/g, ''));
+        if (!Number.isFinite(x)) throw Error(`${label} (\u201c${s2}\u201d) is not a number.`);
+        return x;
+      };
+      const tax = field(c.a ?? t, 'Tax due for the year');
+      if (tax < 0) throw Error(`Tax due for the year cannot be negative (${tax}) — enter the tax on the year's income, or 0.`);
+      const presumptive = /^presumptive/i.test(String(c.b ?? 'Regular'));
+      const paid = [
+        field(c.c, 'Advance tax paid by 15 June'),
+        field(c.d, 'Advance tax paid by 15 September'),
+        field(c.e, 'Advance tax paid by 15 December'),
+        field(c.f, 'Advance tax paid by 15 March'),
+      ];
+      for (let i = 0; i < 4; i++) if (paid[i] < 0) throw Error(`Advance tax paid by ${['15 June', '15 September', '15 December', '15 March'][i]} cannot be negative (${paid[i]}).`);
+      const dates = ['15 June', '15 September', '15 December', '15 March'];
+      for (let i = 1; i < 4; i++) {
+        if (paid[i] < paid[i - 1]) throw Error(`The figure paid by ${dates[i]} (${paid[i]}) is less than the figure paid by ${dates[i - 1]} (${paid[i - 1]}) — each field is the TOTAL paid so far, so it can only go up.`);
+      }
+      const round2 = (x) => Math.round(x * 100) / 100;
+      const inr = (x) => `\u20b9${Number(x).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const lines = [`Tax due for the year: ${inr(tax)} — the base s.234C measures each instalment against, before TDS`];
+      lines.push(presumptive
+        ? 'Instalments: s.44AD/44ADA pays 100% by 15 March in ONE instalment — the June, September and December dates do not apply'
+        : 'Instalments: 15% by 15 June, 45% by 15 September, 75% by 15 December, 100% by 15 March — cumulative shares of the year, not four equal quarters');
+      if (tax < 10000) {
+        lines.push(`Below \u20b910,000, s.208 does not require advance tax at all (${inr(tax)} is the tax due), so no instalment falls due and s.234C has nothing to charge.`);
+        lines.push('Tax already deducted at source, or paid as self-assessment by 31 March, is enough for a liability this size.');
+        return lines.join('\n');
+      }
+      let total = 0;
+      if (presumptive) {
+        const short = round2(Math.max(0, tax - paid[3]));
+        const interest = round2(short * 0.01);
+        total = interest;
+        lines.push(`15 March — due ${inr(tax)} (100%), paid ${inr(paid[3])}, shortfall ${inr(short)} \u2192 interest ${inr(interest)} (1% \u00d7 1 month)`);
+        lines.push('For a presumptive assessee the only date that carries interest is 15 March — paying in June, September or December is allowed and simply earns nothing.');
+      } else {
+        const steps = [[15, 3], [45, 3], [75, 3], [100, 1]];
+        const cushion = [12, 36, null, null];
+        steps.forEach(([pct, months], i) => {
+          const due = round2(tax * pct / 100);
+          const short = round2(Math.max(0, due - paid[i]));
+          const spared = cushion[i] !== null && paid[i] >= round2(tax * cushion[i] / 100);
+          const interest = spared ? 0 : round2(short * 0.01 * months);
+          total += interest;
+          lines.push(`${dates[i]} — due ${inr(due)} (${pct}%), paid ${inr(paid[i])}, shortfall ${inr(short)} \u2192 interest ${inr(interest)} (1% \u00d7 ${months} ${months === 1 ? 'month' : 'months'})`
+            + (spared ? ` — no interest: at least ${cushion[i]}% of the tax was paid by this date (the proviso to s.234C(1))` : ''));
+        });
+        lines.push('s.234C charges 1% a month for three months on a June, September or December shortfall and 1% for one month on the March one; the 12% and 36% provisos spare June and September and do not reach December, whose 75% stands.');
+      }
+      lines.push(`Interest under s.234C: ${inr(round2(total))}`);
+      const year = paid[3];
+      const share = tax ? round2(100 * year / tax) : 0;
+      lines.push(year >= round2(tax * 0.9)
+        ? `Advance tax for the year: ${inr(year)} (${share}% of the tax due) — 90% or more, so no s.234B interest runs from 1 April.`
+        : `Advance tax for the year: ${inr(year)} (${share}% of the tax due) — under 90%, so s.234B adds 1% a month from 1 April on the shortfall from 100%, on top of the s.234C figure above.`);
+      lines.push('Any tax paid up to 31 March still counts as advance tax; a resident senior citizen with no business income is not liable to advance tax at all (s.207(2)); this figure is not rounded to \u20b9100 as Rule 119A does for the department\'s own computation.');
+      return lines.join('\n');
+    } },
+
   'project cost': { name: 'Project cost', cat: 'finance', inputs: [{ key: 'hours', label: 'Hours', type: 'number', value: '40' }, { key: 'rate', label: 'Rate / hour', type: 'number', value: '1500' }, { key: 'buffer', label: 'Buffer %', type: 'number', value: '15' }], run: (t, c) => { const h = num(c.hours, 40), r = num(c.rate, 1500), b = num(c.buffer, 15); const base = h * r; return JSON.stringify({ project: t, base: fmt(base), buffer: fmt(base * b / 100), total: fmt(base * (1 + b / 100)) }, null, 2); } },
   'invoice number gen': { name: 'Invoice number gen', cat: 'finance', inputs: [{ key: 'prefix', label: 'Prefix', type: 'text', value: 'INV' }, { key: 'count', label: 'How many', type: 'number', value: '5' }], run: (t, c) => { const prefix = c.prefix || t || 'INV'; const start = Date.now() % 1000; return Array.from({ length: Math.min(50, num(c.count, 5)) }, (_, i) => `${prefix}-${new Date().getFullYear()}-${String(start + i).padStart(4, '0')}`).join('\n'); } },
   // ---------- Education ----------

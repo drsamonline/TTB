@@ -162,7 +162,7 @@ assert.equal(published(/^### Calculators & Converters \((\d+)\)/m, 'a category h
 assert.equal(published(/\| 8 \| Finance \| (\d+) \|/, 'the Finance row'), catalog.filter((t) => t.category === 'Finance').length, 'Finance row');
 assert.equal(published(/^### Finance \((\d+)\)/m, 'the Finance heading'), catalog.filter((t) => t.category === 'Finance').length, 'Finance heading');
 const twoPlus = tools.filter((t) => Array.isArray(t.inputs) && t.inputs.length >= 2);
-assert.equal(twoPlus.length, 108, `expected 108 tools with two or more fields, got ${twoPlus.length}`);
+assert.equal(twoPlus.length, 109, `expected 109 tools with two or more fields, got ${twoPlus.length}`);
 
 
 // Semver — the spec's own precedence list (semver.org §11) is the known answer,
@@ -387,4 +387,70 @@ await assert.rejects(() => hra(50000, 20000, 25000, METRO, 2.5), /Months in the 
 assert.match(await hra('1,20,000', 20000, 25000), /Salary: ₹1,20,000\.00 per month/);
 assert.ok(getImplementation('House rent allowance (HRA)'), 'the HRA tool must have a handler');
 assert.ok(getImplementation('Gratuity'), 'the Gratuity tool must have a handler');
-assert.equal(globalThis.TTB_CATALOG.filter((t) => t.category === 'Finance').length, 22);
+
+// Advance tax — the instalments are CUMULATIVE (15/45/75/100), not four equal
+// quarters, and s.234C's 12% and 36% provisos spare June and September but not
+// December. Each case below is one a naive implementation gets wrong.
+const at = (tax, j, s, d, m, presumptive) => runTool('Advance tax', {
+  text: String(tax),
+  b: presumptive ? 'Presumptive s.44AD/44ADA — one, by 15 March' : 'Regular — four instalments',
+  c: String(j), d: String(s), e: String(d), f: String(m),
+});
+// Nothing paid: 3% of 15,000 + 3% of 45,000 + 3% of 75,000 + 1% of 1,00,000 = 5,050.
+const none = await at(100000, 0, 0, 0, 0);
+assert.match(none, /Tax due for the year: ₹1,00,000\.00/);
+assert.match(none, /15 June — due ₹15,000\.00 \(15%\), paid ₹0\.00, shortfall ₹15,000\.00 → interest ₹450\.00 \(1% × 3 months\)/);
+assert.match(none, /15 September — due ₹45,000\.00 \(45%\).*interest ₹1,350\.00/);
+assert.match(none, /15 December — due ₹75,000\.00 \(75%\).*interest ₹2,250\.00/);
+assert.match(none, /15 March — due ₹1,00,000\.00 \(100%\).*interest ₹1,000\.00 \(1% × 1 month\)/);
+assert.match(none, /Interest under s\.234C: ₹5,050\.00/);
+assert.match(none, /not four equal quarters/);
+assert.match(none, /under 90%, so s\.234B adds 1% a month from 1 April/);
+// Cumulative, not quarterly: paying the whole 1,00,000 on 15 March still costs 4,050,
+// because June, September and December each fell short of their own share.
+assert.match(await at(100000, 0, 0, 0, 100000), /Interest under s\.234C: ₹4,050\.00/);
+// The provisos: 12% by 15 June and 36% by 15 September spare those two dates even
+// though the instalments are 15% and 45%.
+const spared = await at(100000, 12000, 36000, 75000, 100000);
+assert.match(spared, /Interest under s\.234C: ₹0\.00/);
+assert.match(spared, /no interest: at least 12% of the tax was paid by this date \(the proviso to s\.234C\(1\)\)/);
+assert.match(spared, /no interest: at least 36% of the tax was paid by this date/);
+assert.match(spared, /90% or more, so no s\.234B interest runs from 1 April/);
+// One rupee under each proviso: the shortfall is still measured from 15%/45%, and the
+// December date has no proviso at all — 74,999 against 75,000 attracts 0.03.
+const edge = await at(100000, 11999, 35999, 74999, 100000);
+assert.match(edge, /15 June — due ₹15,000\.00 \(15%\), paid ₹11,999\.00, shortfall ₹3,001\.00 → interest ₹90\.03/);
+assert.match(edge, /15 September — due ₹45,000\.00 \(45%\), paid ₹35,999\.00, shortfall ₹9,001\.00 → interest ₹270\.03/);
+assert.match(edge, /15 December — due ₹75,000\.00 \(75%\), paid ₹74,999\.00, shortfall ₹1\.00 → interest ₹0\.03/);
+assert.match(edge, /Interest under s\.234C: ₹360\.09/);
+assert.match(edge, /do not reach December, whose 75% stands/);
+// A presumptive assessee (s.44AD/44ADA) pays once, by 15 March: one instalment, one
+// month of interest, and no June/September/December shortfalls invented.
+const pres = await at(100000, 0, 0, 0, 0, true);
+assert.match(pres, /s\.44AD\/44ADA pays 100% by 15 March in ONE instalment/);
+assert.match(pres, /15 March — due ₹1,00,000\.00 \(100%\), paid ₹0\.00, shortfall ₹1,00,000\.00 → interest ₹1,000\.00 \(1% × 1 month\)/);
+assert.match(pres, /Interest under s\.234C: ₹1,000\.00/);
+assert.doesNotMatch(pres, /15 June — due/, 'a presumptive assessee has no June instalment');
+assert.match(await at(100000, 0, 0, 0, 100000, true), /Interest under s\.234C: ₹0\.00/);
+// Below ₹10,000, s.208 requires no advance tax — and the tool must not print a schedule
+// for a liability that does not exist.
+const small = await at(9000, 0, 0, 0, 0);
+assert.match(small, /Below ₹10,000, s\.208 does not require advance tax at all/);
+assert.doesNotMatch(small, /15 June — due/);
+assert.doesNotMatch(small, /Interest under s\.234C/);
+// The s.234B share is computed from what was paid, not asserted.
+assert.match(await at(100000, 0, 0, 0, 50000), /Advance tax for the year: ₹50,000\.00 \(50% of the tax due\) — under 90%/);
+// Refusals name the field, and the paid figures must be cumulative.
+await assert.rejects(() => at('', 0, 0, 0, 0), /Tax due for the year is empty/);
+await assert.rejects(() => at('12a', 0, 0, 0, 0), /Tax due for the year \(“12a”\) is not a number/);
+await assert.rejects(() => at(-1, 0, 0, 0, 0), /Tax due for the year cannot be negative/);
+await assert.rejects(() => at(100000, '', 0, 0, 0), /Advance tax paid by 15 June is empty/);
+await assert.rejects(() => at(100000, -5, 0, 0, 0), /Advance tax paid by 15 June cannot be negative/);
+await assert.rejects(() => at(100000, 20000, 10000, 0, 0), /is less than the figure paid by 15 June .*can only go up/);
+// A lakh-grouped figure is read, not refused.
+assert.match(await at('1,00,000', 0, 0, 0, 0), /Tax due for the year: ₹1,00,000\.00/);
+// What the tool does not do is stated, not left to be discovered.
+assert.match(none, /s\.207\(2\)/);
+assert.match(none, /Rule 119A/);
+assert.ok(getImplementation('Advance tax'), 'the Advance tax tool must have a handler');
+assert.equal(globalThis.TTB_CATALOG.filter((t) => t.category === 'Finance').length, 23);
