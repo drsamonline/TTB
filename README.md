@@ -2,7 +2,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="TTB — TinyToolBox — 570 tiny utilities across 18 categories in one lightweight, offline-first browser extension for Chrome, Edge, Firefox and Safari." width="100%">
+  <img src="assets/readme/card.svg" alt="TTB — TinyToolBox — 568 tiny utilities across 18 categories in one lightweight, offline-first browser extension for Chrome, Edge, Firefox and Safari." width="100%">
 </p>
 <!-- visual:end -->
 
