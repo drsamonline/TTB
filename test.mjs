@@ -157,7 +157,7 @@ assert.equal(allTools.match(/^\*\*Version:\*\* (\S+)/m)?.[1], JSON.parse(fs.read
 assert.equal(published(/\| 2 \| Calculators & Converters \| (\d+) \|/, 'a category count'), catalog.filter((t) => t.category === 'Calculators & Converters').length, 'Calculators & Converters row');
 assert.equal(published(/^### Calculators & Converters \((\d+)\)/m, 'a category heading'), catalog.filter((t) => t.category === 'Calculators & Converters').length, 'Calculators & Converters heading');
 const twoPlus = tools.filter((t) => Array.isArray(t.inputs) && t.inputs.length >= 2);
-assert.equal(twoPlus.length, 106, `expected 106 tools with two or more fields, got ${twoPlus.length}`);
+assert.equal(twoPlus.length, 108, `expected 108 tools with two or more fields, got ${twoPlus.length}`);
 
 
 // Semver — the spec's own precedence list (semver.org §11) is the known answer,
@@ -289,3 +289,76 @@ await assert.rejects(() => p4('192.168.1.10/24/8'), /Enter an address/);
 // The catalog entry is real: the tool is registered, not merely listed.
 assert.ok(getImplementation('Reverse DNS (PTR) name'), 'the PTR tool must have a handler');
 assert.equal(globalThis.TTB_CATALOG.filter((t) => t.category === 'Network').length, 9);
+
+// ---- the three tools the v0.11 audit deleted and v0.17 restores -------------
+// Each check is chosen so the deleted implementation would fail it: the old
+// beautifier was three regexes, so a brace inside a string is the test.
+import { formatJS, formatCSS, formatHTML } from './tools/t-format.js';
+import { blake2b512, verifyMinisign } from './tools/t-sign.js';
+import { xlsxToCsv } from './tools/t-sheet.js';
+
+const fmt = await runTool('JS/CSS/HTML beautify', { text: 'const s="}{";const r=/[}{]/g;for(let i=0;i<2;i++){f(i);}', lang: 'JavaScript' });
+assert.match(fmt, /const s = "\}\{";/, 'a brace inside a string must survive formatting');
+assert.match(fmt, /const r = \/\[\}\{\]\/g;/, 'a brace inside a regex must survive formatting');
+assert.match(fmt, /for \(let i = 0; i < 2; i\+\+\) \{/, 'the for-header must stay on one line');
+assert.equal(formatJS(fmt), fmt, 'formatting must be idempotent');
+assert.match(await runTool('JS/CSS/HTML beautify', { text: '{"a":1}', lang: 'JSON' }), /"a": 1/);
+await assert.rejects(() => runTool('JS/CSS/HTML beautify', { text: '{"a":}', lang: 'JSON' }), /Not valid JSON/);
+// CSS: a `}` inside a string value is not a block close; an at-rule keeps its head
+const css = formatCSS('.a{content:"}";color:red}@media (max-width:600px){.b{color:blue}}');
+assert.match(css, /content: "\}";/);
+assert.match(css, /@media \(max-width:600px\) \{/);
+assert.equal(formatCSS(css), css, 'CSS formatting must be idempotent');
+// HTML: script content is copied, not indented as markup
+const html = formatHTML('<div><script>var x="<b>";if(a<b){c()}</script><p>hi</p></div>');
+assert.match(html, /var x="<b>";if\(a<b\)\{c\(\)\}/, 'script content is copied through, not parsed as markup');
+assert.ok(!html.includes('&lt;b&gt;'), 'a tag inside a script string is not escaped or reflowed');
+assert.match(html, /<p>hi<\/p>/, 'a text-only element stays on one line');
+assert.equal(formatHTML(html), html, 'HTML formatting must be idempotent');
+
+// BLAKE2b-512 — known answers from RFC 7693 / hashlib, including the empty
+// input and an exact 128-byte block (the two cases a hand-rolled version
+// usually gets wrong).
+const hx = (a) => [...a].map((x) => x.toString(16).padStart(2, '0')).join('');
+assert.equal(hx(blake2b512(new Uint8Array(0))), '786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce');
+assert.equal(hx(blake2b512(new TextEncoder().encode('abc'))), 'ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923');
+assert.equal(hx(blake2b512(new Uint8Array(128).fill(65))), 'f5011c14425def0732ae5ad325ea7ceb558b908e390cb8157d15c365226d4e076789bd1e9534353bfc852bb90c0c1c85755a7cc43f9fafecd8fabade9bcc8d77');
+
+// minisign — both fixtures were produced or confirmed by minisign 2.0.1 itself:
+// msg.txt.minisig is signed by the real binary, msg2.txt.minisig was built with
+// hashlib+cryptography and then accepted by `minisign -V`.
+const fx = (n) => fs.readFileSync(new URL(`./test-fixtures/minisign/${n}`, import.meta.url), 'utf8');
+const raw = await verifyMinisign({ message: fx('msg.txt'), signature: fx('msg.txt.minisig'), publicKey: fx('ed.pub') });
+assert.match(raw, /Signature:\s+VALID/);
+assert.match(raw, /Comment sig:\s+VALID/);
+const pre = await verifyMinisign({ message: fx('msg2.txt'), signature: fx('msg2.txt.minisig'), publicKey: fx('pub2.pub') });
+assert.match(pre, /Signature:\s+VALID/);
+assert.match(pre, /ED — Ed25519 over the BLAKE2b-512/);
+const tampered = await verifyMinisign({ message: fx('msg2.txt') + 'x', signature: fx('msg2.txt.minisig'), publicKey: fx('pub2.pub') });
+assert.match(tampered, /Signature:\s+INVALID/, 'one extra byte must invalidate the signature');
+assert.match(tampered, /Do not trust this file/);
+await assert.rejects(() => verifyMinisign({ message: 'x', signature: fx('msg.txt.minisig'), publicKey: fx('pub2.pub') }), /made by key/);
+// the tool path, not just the function
+const signTool = await runTool('Minisign signature verify', { file: { buf: new TextEncoder().encode(fx('msg2.txt')) }, sig: fx('msg2.txt.minisig'), pub: fx('pub2.pub') });
+assert.match(signTool, /Signature:\s+VALID/);
+
+// xlsx — the fixture is a real workbook written by openpyxl: shared strings, a
+// quoted comma, a quoted quote, a boolean, a formula with no cached value, a
+// date, a skipped cell and a second sheet.
+const xlsx = new Uint8Array(fs.readFileSync(new URL('./test-fixtures/sample.xlsx', import.meta.url)));
+await assert.rejects(() => runTool('XLSX viewer', { file: { buf: xlsx } }), /2 sheets/, 'a two-sheet workbook must ask which sheet');
+const csv = await runTool('XLSX viewer', { file: { buf: xlsx }, sheet: 'Data', header: false });
+assert.match(csv, /^Name,Qty,Price,In stock,Note,far$/m);
+assert.match(csv, /"Dal, toor",3,140,FALSE,"has ""quotes"""/, 'commas and quotes must be RFC 4180 quoted');
+assert.match(csv, /Rice,12,55\.5,TRUE,5 kg bag,/, 'a boolean is TRUE/FALSE, not 1/0');
+assert.match(csv, /Total,=SUM\(B2:B4\)/, 'a formula with no stored result shows the formula');
+assert.match(csv, /,,,45000,,/, 'a date arrives as its serial number, not a guess');
+// a workbook written by a different tool: shared strings, a formatted date
+const shared = new Uint8Array(fs.readFileSync(new URL('./test-fixtures/shared.xlsx', import.meta.url)));
+const sharedCsv = await xlsxToCsv(shared);
+assert.equal(sharedCsv.csv, 'Item,Count,When\nPen,3,45322\nInk,7,45351', 'shared-string cells must resolve through xl/sharedStrings.xml');
+const sheet2 = await xlsxToCsv(xlsx, '2');
+assert.match(sheet2.csv, /with unicode — ₹ १२३/, 'UTF-8 survives');
+await assert.rejects(() => xlsxToCsv(xlsx, 'Nope'), /No sheet called/);
+
+console.log('restored: formatter (JS/CSS/HTML/JSON), minisign verify, XLSX viewer');

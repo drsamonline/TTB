@@ -114,9 +114,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 1126,
+  "bytes": 1188,
   "verdict": "REAL",
-  "sample": "Laboris aliqua deserunt velit ipsum proident et enim incididunt enim est sunt incididunt laborum eu anim elit voluptate "
+  "sample": "Culpa fugiat dolor eu nisi culpa nulla dolore amet sunt officia incididunt irure consectetur aliquip fugiat nulla quis l"
  },
  {
   "name": "Base64 encode/decode",
@@ -870,7 +870,7 @@
   "page": false,
   "bytes": 10,
   "verdict": "SHALLOW",
-  "sample": "1794055305"
+  "sample": "1797050030"
  },
  {
   "name": "ISO 8601",
@@ -880,7 +880,7 @@
   "page": false,
   "bytes": 24,
   "verdict": "REAL",
-  "sample": "2026-11-07T12:41:45.852Z"
+  "sample": "2026-12-12T04:33:50.005Z"
  },
  {
   "name": "Cron time",
@@ -890,7 +890,7 @@
   "page": false,
   "bytes": 314,
   "verdict": "STATIC",
-  "sample": "Sat Nov 07 2026 12:45:00 GMT+0000 (Coordinated Universal Time)\nSat Nov 07 2026 13:00:00 GMT+0000 (Coordinated Universal "
+  "sample": "Sat Dec 12 2026 09:00:00 GMT+0000 (Coordinated Universal Time)\nSat Dec 12 2026 09:15:00 GMT+0000 (Coordinated Universal "
  },
  {
   "name": "Stopwatch",
@@ -908,9 +908,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 88,
+  "bytes": 87,
   "verdict": "REAL",
-  "sample": "Since Sun May 20 1990 00:00:00 GMT+0000 (Coordinated Universal Time): 13320d 12h 41m 45s"
+  "sample": "Since Sun May 20 1990 00:00:00 GMT+0000 (Coordinated Universal Time): 13355d 4h 33m 50s"
  },
  {
   "name": "Pomodoro",
@@ -920,7 +920,7 @@
   "page": false,
   "bytes": 178,
   "verdict": "STATIC",
-  "sample": "#1 work 12:41–13:06\n   break until 13:11\n#2 work 13:11–13:36\n   break until 13:41\n#3 work 13:41–14:06\n   break until 14:"
+  "sample": "#1 work 04:33–04:58\n   break until 05:03\n#2 work 05:03–05:28\n   break until 05:33\n#3 work 05:33–05:58\n   break until 06:"
  },
  {
   "name": "Unit converter",
@@ -1175,7 +1175,7 @@
   "page": false,
   "bytes": 6,
   "verdict": "SHALLOW",
-  "sample": "875358"
+  "sample": "397931"
  },
  {
   "name": "Random from list",
@@ -1195,7 +1195,7 @@
   "page": false,
   "bytes": 1,
   "verdict": "SHALLOW",
-  "sample": "3"
+  "sample": "6"
  },
  {
   "name": "Coin flip",
@@ -1205,7 +1205,7 @@
   "page": false,
   "bytes": 5,
   "verdict": "SHALLOW",
-  "sample": "Heads"
+  "sample": "Tails"
  },
  {
   "name": "Password generator",
@@ -1215,7 +1215,7 @@
   "page": false,
   "bytes": 16,
   "verdict": "REAL",
-  "sample": "GHoyd![n[n5[cUL#"
+  "sample": "bL+%qTA#66zW;MaA"
  },
  {
   "name": "PIN generator",
@@ -1225,7 +1225,7 @@
   "page": false,
   "bytes": 6,
   "verdict": "SHALLOW",
-  "sample": "683591"
+  "sample": "610008"
  },
  {
   "name": "BMI/BMR/TDEE",
@@ -1276,6 +1276,16 @@
   "bytes": 91,
   "verdict": "REAL",
   "sample": "{\n  \"watts\": 1234.5,\n  \"hoursPerDay\": 4,\n  \"days\": 30,\n  \"kWh\": 148.14,\n  \"cost\": 1185.12\n}"
+ },
+ {
+  "name": "Unit price comparison",
+  "category": "Calculators & Converters",
+  "output": "text",
+  "lazy": false,
+  "page": false,
+  "bytes": 210,
+  "verdict": "REAL",
+  "sample": "A: 1235 ÷ 10 g = 123.5 per g\nB: 10 ÷ 10 g = 1 per g\nCheaper: B — 99.2% less per g (122.5 per g less than the other).\nBot"
  },
  {
   "name": "JSON format/validate/minify",
@@ -1442,7 +1452,7 @@
   "page": false,
   "bytes": 314,
   "verdict": "STATIC",
-  "sample": "Mon Nov 09 2026 09:00:00 GMT+0000 (Coordinated Universal Time)\nMon Nov 09 2026 09:15:00 GMT+0000 (Coordinated Universal "
+  "sample": "Mon Dec 14 2026 09:00:00 GMT+0000 (Coordinated Universal Time)\nMon Dec 14 2026 09:15:00 GMT+0000 (Coordinated Universal "
  },
  {
   "name": "UUID v4/v7",
@@ -1452,7 +1462,17 @@
   "page": false,
   "bytes": 36,
   "verdict": "REAL",
-  "sample": "87d01433-7305-4b0e-8153-5f9eaa0e6c63"
+  "sample": "ec61f0ca-0fef-4a2e-a159-3bdf91acffb5"
+ },
+ {
+  "name": "Semver compare & bump",
+  "category": "Developer",
+  "output": "text",
+  "lazy": false,
+  "page": false,
+  "bytes": 92,
+  "verdict": "REAL",
+  "sample": "Sorted by precedence (lowest first):\n1. 1.0.0-alpha\n2. 1.0.0-beta.11\n3. 1.0.0\nHighest: 1.0.0"
  },
  {
   "name": "ULID",
@@ -1462,7 +1482,7 @@
   "page": false,
   "bytes": 26,
   "verdict": "REAL",
-  "sample": "01M6V0EYNRBVEJ72T1WCADX5R3"
+  "sample": "01M9M8ENYJJHEGWZ4BPN02ESGQ"
  },
  {
   "name": "NanoID",
@@ -1472,7 +1492,7 @@
   "page": false,
   "bytes": 21,
   "verdict": "REAL",
-  "sample": "D_9c8xWixa1ZdxR2InxWC"
+  "sample": "NC6kZNw25J2HGhCLZOaSE"
  },
  {
   "name": "JWT decode",
@@ -2147,7 +2167,7 @@
   "output": "html",
   "lazy": false,
   "page": false,
-  "bytes": 18881,
+  "bytes": 20011,
   "verdict": "REAL",
   "sample": "<div id=\"v\" style=\"display:flex;gap:2px;align-items:flex-end;height:220px;background:#0f1115;padding:8px\"></div><script>"
  },
@@ -3340,7 +3360,7 @@
   "page": false,
   "bytes": 86,
   "verdict": "STATIC",
-  "sample": "{\n  \"extensionVersion\": \"0.10.0\",\n  \"tabs\": 0,\n  \"catalog\": 563,\n  \"permissions\": {}\n}"
+  "sample": "{\n  \"extensionVersion\": \"0.10.0\",\n  \"tabs\": 0,\n  \"catalog\": 570,\n  \"permissions\": {}\n}"
  },
  {
   "name": "Evidence capture (SHA-256 + timestamp)",
@@ -3350,7 +3370,16 @@
   "page": false,
   "bytes": 188,
   "verdict": "REAL",
-  "sample": "{\n  \"sha256\": \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\n  \"timestamp\": \"2026-11-07T12:41:46.69"
+  "sample": "{\n  \"sha256\": \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\n  \"timestamp\": \"2026-12-12T04:33:50.22"
+ },
+ {
+  "name": "Minisign signature verify",
+  "category": "Security",
+  "output": "text",
+  "lazy": false,
+  "page": false,
+  "sample": "A minisign public key is 42 bytes; this one is 4.",
+  "verdict": "VALIDATION"
  },
  {
   "name": "Chain-of-custody screenshot",
@@ -3360,7 +3389,7 @@
   "page": false,
   "bytes": 220,
   "verdict": "REAL",
-  "sample": "{\n  \"timestamp\": \"2026-11-07T12:41:46.694Z\",\n  \"sha256\": \"b53413d9cd9bc655b64059fb15cc134a821453437f83f5e9315a658ac66dc3"
+  "sample": "{\n  \"timestamp\": \"2026-12-12T04:33:50.226Z\",\n  \"sha256\": \"b53413d9cd9bc655b64059fb15cc134a821453437f83f5e9315a658ac66dc3"
  },
  {
   "name": "Password strength meter (zxcvbn)",
@@ -3378,9 +3407,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 35,
+  "bytes": 31,
   "verdict": "REAL",
-  "sample": "aurora-signal-thistle-signal-marble"
+  "sample": "ember-river-wander-timber-maple"
  },
  {
   "name": "TOTP (RFC 6238)",
@@ -3390,7 +3419,7 @@
   "page": false,
   "bytes": 103,
   "verdict": "STATIC",
-  "sample": "{\n  \"code\": \"624138\",\n  \"period\": 30,\n  \"secondsRemaining\": 14,\n  \"algorithm\": \"SHA-1\",\n  \"digits\": 6\n}"
+  "sample": "{\n  \"code\": \"198635\",\n  \"period\": 30,\n  \"secondsRemaining\": 10,\n  \"algorithm\": \"SHA-1\",\n  \"digits\": 6\n}"
  },
  {
   "name": "HOTP (RFC 4226)",
@@ -3420,7 +3449,7 @@
   "page": false,
   "bytes": 310,
   "verdict": "REAL",
-  "sample": "{\"v\":1,\"kdf\":\"PBKDF2-SHA256\",\"iter\":210000,\"cipher\":\"AES-GCM\",\"salt\":\"A81a6+SmxDKROlKD8x+Zjg==\",\"iv\":\"sh8Ltv4FoUMZB1J+\","
+  "sample": "{\"v\":1,\"kdf\":\"PBKDF2-SHA256\",\"iter\":210000,\"cipher\":\"AES-GCM\",\"salt\":\"W+c1Hq0j+K4fTWEhLviinA==\",\"iv\":\"ZJ+Z5LvUPfmWRmqs\","
  },
  {
   "name": "PBKDF2",
@@ -3507,8 +3536,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "sample": "timeout",
-  "verdict": "VALIDATION"
+  "bytes": 148,
+  "verdict": "STATIC",
+  "sample": "Could not follow redirects (fetch failed). Cross-origin fetches are blocked unless the site allows it; open the link in "
  },
  {
   "name": "URL cleaner (UTM)",
@@ -3895,9 +3925,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 98,
+  "bytes": 97,
   "verdict": "REAL",
-  "sample": "{\n  \"target\": \"1990-05-20T00:00:00.000Z\",\n  \"milliseconds\": -1150893710162,\n  \"days\": -13320.529\n}"
+  "sample": "{\n  \"target\": \"1990-05-20T00:00:00.000Z\",\n  \"milliseconds\": -1153888430482,\n  \"days\": -13355.19\n}"
  },
  {
   "name": "Days-since tracker",
@@ -3946,7 +3976,7 @@
   "page": false,
   "bytes": 76,
   "verdict": "STATIC",
-  "sample": "Do-not-disturb until 1:41:50 PM. TTB will stay quiet (no alarms) until then."
+  "sample": "Do-not-disturb until 5:33:50 AM. TTB will stay quiet (no alarms) until then."
  },
  {
   "name": "Site blocker",
@@ -4074,9 +4104,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 180,
+  "bytes": 181,
   "verdict": "REAL",
-  "sample": "INVOICE\n==============================\nFrom:    1234.5\nTo:      sample\nDate:    11/7/2026\nInvoice: INV-310183\n\nSubtotal:"
+  "sample": "INVOICE\n==============================\nFrom:    1234.5\nTo:      sample\nDate:    12/12/2026\nInvoice: INV-030485\n\nSubtotal"
  },
  {
   "name": "Quote generator",
@@ -4084,9 +4114,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 182,
+  "bytes": 183,
   "verdict": "REAL",
-  "sample": "QUOTATION\n==============================\nProvider: 1234.5\nClient:   sample\nDate:     11/7/2026\nValid:    30 days\n\nAmount"
+  "sample": "QUOTATION\n==============================\nProvider: 1234.5\nClient:   sample\nDate:     12/12/2026\nValid:    30 days\n\nAmoun"
  },
  {
   "name": "Receipt generator",
@@ -4096,7 +4126,7 @@
   "page": false,
   "bytes": 138,
   "verdict": "REAL",
-  "sample": "RECEIPT — 1234.5\n==============================\n11/7/2026, 12:41:50 PM\n\n\n------------------------------\nTOTAL           "
+  "sample": "RECEIPT — 1234.5\n==============================\n12/12/2026, 4:33:50 AM\n\n\n------------------------------\nTOTAL           "
  },
  {
   "name": "Expense tracker",
@@ -4165,7 +4195,7 @@
   "page": false,
   "bytes": 69,
   "verdict": "STATIC",
-  "sample": "INV-2026-0188\nINV-2026-0189\nINV-2026-0190\nINV-2026-0191\nINV-2026-0192"
+  "sample": "INV-2026-0486\nINV-2026-0487\nINV-2026-0488\nINV-2026-0489\nINV-2026-0490"
  },
  {
   "name": "Periodic table",
@@ -4315,7 +4345,7 @@
   "page": false,
   "bytes": 183,
   "verdict": "STATIC",
-  "sample": "Round 1: study 12:41–13:31\n        rest until 13:41\nRound 2: study 13:41–14:31\n        rest until 14:41\nRound 3: study 1"
+  "sample": "Round 1: study 04:33–05:23\n        rest until 05:33\nRound 2: study 05:33–06:23\n        rest until 06:33\nRound 3: study 0"
  },
  {
   "name": "Color converter",
@@ -4594,6 +4624,15 @@
   "bytes": 269,
   "verdict": "REAL",
   "sample": "<table><thead><tr><th>name</th><th>score</th><th>city</th></tr></thead><tbody><tr><td>A</td><td>10</td><td>Pune</td></tr"
+ },
+ {
+  "name": "XLSX viewer",
+  "category": "Data",
+  "output": "text",
+  "lazy": false,
+  "page": false,
+  "sample": "That file is not a ZIP container, so it is not an .xlsx. The old .xls format and .xlsb cannot be read here.",
+  "verdict": "VALIDATION"
  },
  {
   "name": "CSV→JSON/SQL/Markdown/Excel",
@@ -5092,6 +5131,33 @@
   "sample": "{\n  \"error\": \"Invalid IPv4 CIDR\"\n}"
  },
  {
+  "name": "IPv6 expand/compress",
+  "category": "Network",
+  "output": "text",
+  "lazy": false,
+  "page": false,
+  "sample": "Enter an IPv6 address, e.g. 2001:db8::1 or 2001:db8::/32",
+  "verdict": "VALIDATION"
+ },
+ {
+  "name": "Hostname validator",
+  "category": "Network",
+  "output": "text",
+  "lazy": false,
+  "page": false,
+  "sample": "A hostname cannot contain a space or a path — enter the host only",
+  "verdict": "VALIDATION"
+ },
+ {
+  "name": "Reverse DNS (PTR) name",
+  "category": "Network",
+  "output": "text",
+  "lazy": false,
+  "page": false,
+  "sample": "A PTR name is made from an address — remove the space or path",
+  "verdict": "VALIDATION"
+ },
+ {
   "name": "CIDR converter",
   "category": "Network",
   "output": "text",
@@ -5127,8 +5193,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "sample": "timeout",
-  "verdict": "VALIDATION"
+  "bytes": 31,
+  "verdict": "REAL",
+  "sample": "Could not resolve: fetch failed"
  },
  {
   "name": "QR link gen",
@@ -5266,7 +5333,7 @@
   "lazy": false,
   "page": false,
   "bytes": 83,
-  "verdict": "REAL",
+  "verdict": "STATIC",
   "sample": "There are only 10 kinds of people: those who understand binary and those who don't."
  },
  {
@@ -5275,9 +5342,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 53,
+  "bytes": 55,
   "verdict": "REAL",
-  "sample": "The beginning is the most important part of the work."
+  "sample": "What we know is a drop; what we don't know is an ocean."
  },
  {
   "name": "Random fact",
@@ -5285,9 +5352,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 58,
+  "bytes": 63,
   "verdict": "REAL",
-  "sample": "Honey never spoils — 3,000-year-old jars are still edible."
+  "sample": "There are more possible chess games than atoms in the universe."
  },
  {
   "name": "Random name",
@@ -5297,7 +5364,7 @@
   "page": false,
   "bytes": 11,
   "verdict": "SHALLOW",
-  "sample": "Ishita Nair"
+  "sample": "Kabir Gupta"
  },
  {
   "name": "Random password",
@@ -5307,7 +5374,7 @@
   "page": false,
   "bytes": 16,
   "verdict": "REAL",
-  "sample": "mgyS3GPvuR#v^fkz"
+  "sample": "oErAh^tRD3Zx&pUf"
  },
  {
   "name": "Random color",
@@ -5317,7 +5384,7 @@
   "page": false,
   "bytes": 168,
   "verdict": "REAL",
-  "sample": "<div style=\"width:200px;height:120px;border-radius:12px;background:#ce187d;display:grid;place-items:end center;color:#11"
+  "sample": "<div style=\"width:200px;height:120px;border-radius:12px;background:#934595;display:grid;place-items:end center;color:#11"
  },
  {
   "name": "Decision maker",
@@ -5325,9 +5392,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 38,
+  "bytes": 78,
   "verdict": "REAL",
-  "sample": "and the clocks were striking thirteen."
+  "sample": "The quick brown fox jumps over the lazy dog. It was a bright cold day in April"
  },
  {
   "name": "Magic 8-ball",
@@ -5367,7 +5434,7 @@
   "page": false,
   "bytes": 103,
   "verdict": "REAL",
-  "sample": "004008010\n000090008\n198040060\n800061003\n400053001\n000020050\n900037284\n080009005\n000006079\n\n\n(0 = blank)"
+  "sample": "034078000\n072095048\n000000007\n059001423\n406000000\n003004056\n060507080\n007400030\n005286170\n\n\n(0 = blank)"
  },
  {
   "name": "Word search gen",
@@ -5377,7 +5444,7 @@
   "page": false,
   "bytes": 163,
   "verdict": "REAL",
-  "sample": "Find these words:\nTHE, QUICK, BROWN, FOX, JUMPS, OVER, THE, LAZY\n\nS T P J P Z W\nQ U I C K X E\nO V E R Q B H\nK T H E H R "
+  "sample": "Find these words:\nTHE, QUICK, BROWN, FOX, JUMPS, OVER, THE, LAZY\n\nL A Z Y K Q C\nI N W O R B F\nS K A V S J J\nP M T F O X "
  },
  {
   "name": "Minesweeper",
@@ -5475,9 +5542,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 69,
+  "bytes": 46,
   "verdict": "REAL",
-  "sample": "The more you take, the more you leave behind. What am I? — Footsteps."
+  "sample": "What gets wetter the more it dries? — A towel."
  },
  {
   "name": "Fortune cookie",
@@ -5485,9 +5552,9 @@
   "output": "text",
   "lazy": false,
   "page": false,
-  "bytes": 65,
+  "bytes": 73,
   "verdict": "REAL",
-  "sample": "You will find what you are looking for where you least expect it."
+  "sample": "Do not wait for the perfect moment — take the moment and make it perfect."
  },
  {
   "name": "Biorhythm",
@@ -5506,7 +5573,7 @@
   "page": false,
   "bytes": 8,
   "verdict": "SHALLOW",
-  "sample": "194 days"
+  "sample": "159 days"
  },
  {
   "name": "Anniversary tracker",
@@ -5525,7 +5592,7 @@
   "page": false,
   "bytes": 38,
   "verdict": "REAL",
-  "sample": "{\n  \"days\": 13320,\n  \"hours\": 319692\n}"
+  "sample": "{\n  \"days\": 13355,\n  \"hours\": 320524\n}"
  },
  {
   "name": "Life in weeks",
@@ -5545,7 +5612,7 @@
   "page": false,
   "bytes": 21,
   "verdict": "REAL",
-  "sample": "-13320 days remaining"
+  "sample": "-13355 days remaining"
  },
  {
   "name": "NATO phonetic alphabet",

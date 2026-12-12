@@ -34,6 +34,23 @@ Each tool was run with realistic input and graded:
 | Needs a live tab | 64 | page and privileged tools |
 | Unavailable here | 5 | speech, BarcodeDetector, EyeDropper — degrade honestly |
 
+## Correction, v0.17.0 — three of the 29 were the wrong call
+
+This report graded each tool by what it produced *at v0.11.0*, and for the 22 that
+"require an unbundled third-party library" it read the dependency as permanent. It
+is not: three of them need no library at all.
+
+| Deleted | Restored as | How |
+|---|---|---|
+| Prettier (formatting) | `JS/CSS/HTML beautify`, rewritten | a tokenizer, not three regexes |
+| OpenPGP viewer (signing half) | `Minisign signature verify` | Ed25519 from WebCrypto, BLAKE2b-512 in 90 lines |
+| Excel viewer | `XLSX viewer` | ZIP + `DecompressionStream` + sheet XML |
+
+Still genuinely missing: the 19 PDF/OCR entries (a font/CMap engine — see
+`offline-pdf-toolkit`, which does 27 PDF operations in a browser) and the 7 that no
+extension can implement. The count in the table above is left as it was on the day
+it was written; this section is the correction, not a rewrite of history.
+
 ## Removed in this pass
 
 29 entries could never produce a result in a browser and were deleted rather than

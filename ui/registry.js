@@ -8,11 +8,12 @@ import { TTB_EXTRA_TEXT, TTB_EXTRA_CALC } from '../tools/t-text-calc.js';
 import { TTB_EXTRA_DEV } from '../tools/t-dev-data.js';
 import { TTB_EXTRA_MEDIA } from '../tools/t-media-design.js';
 import { TTB_EXTRA_MISC } from '../tools/t-rest.js';
+import { TTB_RESTORE } from '../tools/t-restore.js';
 import { CORE_INPUTS } from '../data/inputs.js';
 import { CORE_HANDLED } from '../data/core-handled.js';
 
 const catalog = Array.isArray(globalThis.TTB_CATALOG) ? globalThis.TTB_CATALOG : [];
-const groups = [TTB_PHASE4_TOOLS, TTB_PHASE5_TOOLS, TTB_PHASE6_TOOLS, TTB_EXTRA_TEXT, TTB_EXTRA_CALC, TTB_EXTRA_DEV, TTB_EXTRA_MEDIA, TTB_EXTRA_MISC];
+const groups = [TTB_PHASE4_TOOLS, TTB_PHASE5_TOOLS, TTB_PHASE6_TOOLS, TTB_EXTRA_TEXT, TTB_EXTRA_CALC, TTB_EXTRA_DEV, TTB_EXTRA_MEDIA, TTB_EXTRA_MISC, TTB_RESTORE];
 
 // A later module must not silently shadow a working implementation with a
 // poorer one. Keep the first handler for a name, but let a later one win only

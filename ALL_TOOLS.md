@@ -1,10 +1,10 @@
 # TTB — Tiny Toolbox — Complete Tool List
 
-**Version:** 0.16.0  
+**Version:** 0.17.0  
 **Author:** Dr. Sohil Momin  
-**Tools:** 568  
+**Tools:** 570  
 **Categories:** 18  
-**With dedicated inputs:** 227  
+**With dedicated inputs:** 229  
 **Destructive (gated):** 5
 
 Every entry below resolves to a handler and was executed in the functional audit (see `TOOL_AUDIT.md`). Tools that could not work were removed rather than listed as placeholders.
@@ -16,7 +16,7 @@ Every entry below resolves to a handler and was executed in the functional audit
 | 1 | Accessibility | 12 |
 | 2 | Calculators & Converters | 70 |
 | 3 | Communication | 15 |
-| 4 | Data | 25 |
+| 4 | Data | 26 |
 | 5 | Design & Color | 27 |
 | 6 | Developer | 90 |
 | 7 | Education | 15 |
@@ -27,7 +27,7 @@ Every entry below resolves to a handler and was executed in the functional audit
 | 12 | Page Tools | 46 |
 | 13 | Productivity | 19 |
 | 14 | SEO | 10 |
-| 15 | Security | 26 |
+| 15 | Security | 27 |
 | 16 | System & Browser | 39 |
 | 17 | Text & Writing | 62 |
 | 18 | Unique | 18 |
@@ -140,9 +140,10 @@ Every entry below resolves to a handler and was executed in the functional audit
 - vCard generator
 - vCard QR code
 
-### Data (25)
+### Data (26)
 
 - CSV viewer/editor
+- XLSX viewer
 - CSV→JSON/SQL/Markdown/Excel
 - JSON viewer
 - XML viewer
@@ -499,10 +500,11 @@ Every entry below resolves to a handler and was executed in the functional audit
 - UTM builder
 - UTM parser
 
-### Security (26)
+### Security (27)
 
 - Evidence capture (SHA-256 + timestamp)
 - Chain-of-custody screenshot
+- Minisign signature verify
 - Password strength meter (zxcvbn)
 - Passphrase generator (EFF)
 - TOTP (RFC 6238)

@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.17.0 — The formatter, signing and spreadsheets the audit gave up on
+
+The v0.11 audit deleted 29 entries that "could never produce a result in a
+browser", 22 of them for needing an unbundled third-party library: Prettier,
+OpenPGP, the Excel viewer and every PDF tool. Three of those were the wrong call.
+A browser has had the pieces to do all three for years, so they are back — and the
+formatter that replaced Prettier was itself broken, which is now fixed.
+
+### Added
+- **Minisign signature verify** (Security, 570 tools). Ed25519 comes from
+  WebCrypto; BLAKE2b-512, which WebCrypto does not have, is implemented in
+  `tools/t-sign.js` and checked against RFC 7693 and hashlib on nine lengths
+  including the empty input and an exact 128-byte block. Both minisign formats are
+  read: `Ed` (raw Ed25519 over the file) and `ED` (Ed25519 over the BLAKE2b-512 of
+  the file), plus the global signature over `signature ‖ trusted comment`, so a
+  tampered trusted comment is reported as tampered instead of merely displayed.
+  The two fixture pairs in `test-fixtures/minisign/` were produced or confirmed by
+  minisign 2.0.1 itself. SLH-DSA keys (minisign 2's default) are refused **by
+  name** — that algorithm is not in WebCrypto, and a false "invalid" would be worse
+  than an honest refusal.
+- **XLSX viewer** (Data, 570 tools). A real `.xlsx` reader: ZIP central directory,
+  `DecompressionStream('deflate-raw')` for the deflated parts, then
+  `xl/workbook.xml`, the relationship map, `xl/sharedStrings.xml` and the sheet
+  XML, with cells placed by their `r` reference so a skipped cell does not shift
+  the row. Values only: formulas are not recalculated (a cell with no stored result
+  shows its formula), and dates arrive as serial numbers rather than being guessed
+  at. `.xls` and `.xlsb` are refused by name.
+- **JSON** is now a language in the formatter, and it is validated rather than
+  reindented blindly (`Not valid JSON: …` names the parse error).
+
+### Changed
+- **The formatter is no longer three regexes.** `JS/CSS/HTML beautify` used to
+  rewrite `const s = "}{";` into four lines that do not parse, because a regex
+  cannot tell a brace in a string from a brace in code. It now tokenizes first
+  (`tools/t-format.js`) — strings, template literals, regex literals and comments
+  are copied through byte for byte, and only whitespace between tokens is
+  rewritten. Verified by formatting all 28 JavaScript files in this repository and
+  running `node --check` on each: 28/28 valid, 28/28 idempotent, and the multiset
+  of string/template/regex/comment literals identical before and after in every
+  file. CSS and HTML format to a fixed point too, with `<script>`/`<style>`/`<pre>`
+  contents copied rather than indented as markup.
+
+### Not restored, and why
+- **PDF tools.** A PDF text layer needs a font/CMap engine — a megabyte of
+  third-party code, not a weekend handler. `offline-pdf-toolkit` already does 27
+  PDF operations in a browser; the README and `AUDIT.md` now point there instead of
+  leaving the gap silent.
+- **OpenPGP.** Ed25519 covers the signing half that matters for release files;
+  the OpenPGP packet format (key material, subkeys, S2K) does not belong in a
+  570-tool toolbox. Minisign does the same job with a 42-byte key.
+
+### Fixed
+- `AUDIT.md` said the 22 deleted tools "require an unbundled third-party library".
+  For three of them that was a judgement, not a measurement. Corrected in place,
+  with the count of what is actually still missing.
+
 ## 0.16.0 — Unit price comparison, and counts that are asserted
 
 One new tool in Calculators & Converters (69 → 70), and the doc numbers are now

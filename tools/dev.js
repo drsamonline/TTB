@@ -1,5 +1,8 @@
+import { formatCode } from './t-format.js';
+
 function json(s,space=2){return JSON.stringify(JSON.parse(String(s)),null,space)}
 export async function runDev(name,ctx={}){const s=String(ctx.text??''),n=name.toLowerCase();
+ if(n==='js/css/html beautify'){return formatCode(ctx.lang||'JavaScript',s)}
  if(n==='json format/validate/minify'||n==='json viewer'){const o=JSON.parse(s);return n.includes('minify')?JSON.stringify(o):JSON.stringify(o,null,2)}
  if(n==='json→typescript'){const o=JSON.parse(s);return typeFor('Root',o)}
  if(n==='json→csv') {const a=JSON.parse(s);if(!Array.isArray(a))throw Error('Expected an array of objects');const keys=[...new Set(a.flatMap(x=>Object.keys(x)))];return [keys.join(','),...a.map(x=>keys.map(k=>csv(x[k])).join(','))].join('\n')}
